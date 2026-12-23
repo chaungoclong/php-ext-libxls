@@ -34,6 +34,6 @@ make -f Makefile.standalone
 
 ## Requirements
 
-- PHP `^8.3`
+- PHP `^8.4`
 - `ext-ffi`
 - C compiler + `autoconf` / `phpize` (when building from source via PIE)

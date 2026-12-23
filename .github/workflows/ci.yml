@@ -13,10 +13,7 @@ jobs:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest]
-        php: ['8.3', '8.4']
-        exclude:
-          - os: macos-latest
-            php: '8.4'
+        php: ['8.4']
 
     steps:
       - uses: actions/checkout@v4
@@ -69,15 +66,9 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - label: Debian Bookworm (PHP 8.3, glibc)
-            image: php:8.3-cli-bookworm
-            type: debian
           - label: Debian Bookworm (PHP 8.4, glibc)
             image: php:8.4-cli-bookworm
             type: debian
-          - label: Alpine (PHP 8.3, musl)
-            image: php:8.3-cli-alpine
-            type: alpine
           - label: Alpine (PHP 8.4, musl)
             image: php:8.4-cli-alpine
             type: alpine

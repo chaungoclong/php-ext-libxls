@@ -9,7 +9,7 @@
         "issues": "https://github.com/chaungoclong/php-ext-libxls/issues"
     },
     "require": {
-        "php": "^8.3",
+        "php": "^8.4",
         "ext-ffi": "*"
     },
     "php-ext": {

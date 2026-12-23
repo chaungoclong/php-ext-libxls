@@ -42,16 +42,22 @@ jobs:
           php --ri libxls
           EXT_DIR="$(php -r 'echo ini_get("extension_dir");')"
           ls -lh "$EXT_DIR"/libxls.*
-          nm -gU "$EXT_DIR"/libxls.* 2>/dev/null || nm -D "$EXT_DIR"/libxls.* | grep -E 'xls_open_file|xls_getWorkSheet|xls_parseWorkSheet|xls_row|xls_close_WS|xls_close_WB|xls_getError|xls_getVersion'
+          if [ "$(uname)" = "Darwin" ]; then
+            nm -gU "$EXT_DIR"/libxls.*
+          else
+            nm -D "$EXT_DIR"/libxls.*
+          fi | grep -E 'xls_open_file|xls_getWorkSheet|xls_parseWorkSheet|xls_row|xls_close_WS|xls_close_WB|xls_getError|xls_getVersion'
 
       - name: Verify PIE installation (Ubuntu)
         if: matrix.os == 'ubuntu-latest'
         run: |
-          curl -fsSL https://github.com/php/pie/releases/latest/download/pie.phar -o /usr/local/bin/pie || sudo curl -fsSL https://github.com/php/pie/releases/latest/download/pie.phar -o /usr/local/bin/pie
-          sudo chmod +x /usr/local/bin/pie || chmod +x /usr/local/bin/pie
-          pie repository:add path "$PWD"
-          pie install --no-interaction --no-build-tools-check chaungoclong/php-ext-libxls:@dev
+          git clean -fdx
+          sudo curl -fsSL https://github.com/php/pie/releases/latest/download/pie.phar -o /usr/local/bin/pie
+          sudo chmod +x /usr/local/bin/pie
+          sudo /usr/local/bin/pie repository:add path "$PWD"
+          sudo /usr/local/bin/pie install --no-interaction --no-build-tools-check --force chaungoclong/php-ext-libxls:@dev
           php -m | grep -qi '^libxls$'
+          php --ri libxls
 
   linux-distros:
     name: ${{ matrix.label }}

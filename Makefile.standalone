@@ -1,0 +1,28 @@
+CC ?= gcc
+CFLAGS ?= -O2 -Wall
+BUILD_DIR := build
+TARGET := $(BUILD_DIR)/libxls.so
+
+SRCS := \
+	libxls/src/xlstool.c \
+	libxls/src/endian.c \
+	libxls/src/ole.c \
+	libxls/src/xls.c \
+	libxls/src/locale.c
+
+CPPFLAGS := -DHAVE_ICONV=1 -DICONV_CONST= -DPACKAGE_VERSION=\"1.6.4\" -I$(BUILD_DIR) -Ilibxls/include
+
+.PHONY: all clean
+
+all: $(TARGET)
+
+$(BUILD_DIR)/config.h:
+	@mkdir -p $(BUILD_DIR)
+	@printf "/* Standalone config.h for libxls 1.6.4 */\n#define HAVE_ICONV 1\n#define ICONV_CONST\n#define PACKAGE_VERSION \"1.6.4\"\n" > $@
+
+$(TARGET): $(BUILD_DIR)/config.h $(SRCS)
+	@mkdir -p $(BUILD_DIR)
+	$(CC) $(CFLAGS) -shared -fPIC $(CPPFLAGS) $(SRCS) -o $@
+
+clean:
+	rm -rf $(BUILD_DIR)

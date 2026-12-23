@@ -1,0 +1,18 @@
+{
+    "name": "chaungoclong/php-ext-libxls",
+    "description": "Native libxls (v1.6.4) shared library packaged as a PHP extension for PIE and PHP FFI.",
+    "type": "php-ext",
+    "license": "MIT",
+    "homepage": "https://github.com/chaungoclong/php-ext-libxls",
+    "support": {
+        "source": "https://github.com/chaungoclong/php-ext-libxls",
+        "issues": "https://github.com/chaungoclong/php-ext-libxls/issues"
+    },
+    "require": {
+        "php": "^8.3",
+        "ext-ffi": "*"
+    },
+    "php-ext": {
+        "extension-name": "libxls"
+    }
+}

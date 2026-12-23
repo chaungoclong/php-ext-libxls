@@ -1,0 +1,9 @@
+ARG_ENABLE("libxls", "Enable libxls shared library extension (for PHP FFI)", "yes");
+
+if (PHP_LIBXLS != "no") {
+    var libxls_cflags = "/DHAVE_ICONV=0 /DPACKAGE_VERSION=\\\"1.6.4\\\" /I" + configure_module_dirname + "\\libxls\\include";
+    EXTENSION("libxls",
+        "php_libxls.c libxls/src/xlstool.c libxls/src/endian.c libxls/src/ole.c libxls/src/xls.c libxls/src/locale.c",
+        PHP_LIBXLS_SHARED,
+        libxls_cflags);
+}

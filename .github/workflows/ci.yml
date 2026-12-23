@@ -1,0 +1,117 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+jobs:
+  native-build:
+    name: ${{ matrix.os }} (PHP ${{ matrix.php }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest]
+        php: ['8.3', '8.4']
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Setup PHP
+        uses: shivammathur/setup-php@v2
+        with:
+          php-version: ${{ matrix.php }}
+          extensions: ffi, iconv
+          tools: composer:v2
+
+      - name: Build and install with phpize
+        run: |
+          phpize
+          ./configure --enable-libxls
+          make -j"$(getconf _NPROCESSORS_ONLN || echo 2)"
+          sudo make install || make install
+          INI_FILE="$(php -r 'echo php_ini_loaded_file() ?: "";')"
+          if [ -n "$INI_FILE" ] && ! php -m | grep -qi '^libxls$'; then
+            echo "extension=libxls.so" | sudo tee -a "$INI_FILE" >/dev/null || echo "extension=libxls.so" >> "$INI_FILE"
+          fi
+
+      - name: Verify extension and exported symbols
+        run: |
+          php -m | grep -qi '^libxls$'
+          php --ri libxls
+          EXT_DIR="$(php -r 'echo ini_get("extension_dir");')"
+          ls -lh "$EXT_DIR"/libxls.*
+          nm -gU "$EXT_DIR"/libxls.* 2>/dev/null || nm -D "$EXT_DIR"/libxls.* | grep -E 'xls_open_file|xls_getWorkSheet|xls_parseWorkSheet|xls_row|xls_close_WS|xls_close_WB|xls_getError|xls_getVersion'
+
+      - name: Verify PIE installation (Ubuntu)
+        if: matrix.os == 'ubuntu-latest'
+        run: |
+          curl -fsSL https://github.com/php/pie/releases/latest/download/pie.phar -o /usr/local/bin/pie || sudo curl -fsSL https://github.com/php/pie/releases/latest/download/pie.phar -o /usr/local/bin/pie
+          sudo chmod +x /usr/local/bin/pie || chmod +x /usr/local/bin/pie
+          pie repository:add path "$PWD"
+          pie install --no-interaction --no-build-tools-check chaungoclong/php-ext-libxls:@dev
+          php -m | grep -qi '^libxls$'
+
+  linux-distros:
+    name: ${{ matrix.label }}
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - label: Debian Bookworm (PHP 8.3, glibc)
+            image: php:8.3-cli-bookworm
+            type: debian
+          - label: Debian Bookworm (PHP 8.4, glibc)
+            image: php:8.4-cli-bookworm
+            type: debian
+          - label: Alpine (PHP 8.3, musl)
+            image: php:8.3-cli-alpine
+            type: alpine
+          - label: Alpine (PHP 8.4, musl)
+            image: php:8.4-cli-alpine
+            type: alpine
+          - label: Fedora 41 (glibc)
+            image: fedora:41
+            type: fedora
+
+    container:
+      image: ${{ matrix.image }}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install build tools (Debian)
+        if: matrix.type == 'debian'
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends autoconf build-essential libtool pkg-config libffi-dev binutils
+          docker-php-ext-install ffi
+
+      - name: Install build tools (Alpine)
+        if: matrix.type == 'alpine'
+        run: |
+          apk add --no-cache autoconf build-base libtool pkgconfig libffi-dev linux-headers binutils
+          docker-php-ext-install ffi
+
+      - name: Install build tools (Fedora)
+        if: matrix.type == 'fedora'
+        run: |
+          dnf install -y php-cli php-devel php-ffi gcc make autoconf libtool pkgconf-pkg-config libffi-devel binutils
+
+      - name: Build, install, and verify libxls
+        run: |
+          phpize
+          ./configure --enable-libxls
+          make -j"$(nproc)"
+          make install
+          if command -v docker-php-ext-enable >/dev/null 2>&1; then
+            docker-php-ext-enable libxls
+          else
+            echo "extension=libxls.so" > /etc/php.d/99-libxls.ini
+          fi
+          php -m | grep -qi '^libxls$'
+          php --ri libxls
+          EXT_DIR="$(php -r 'echo ini_get("extension_dir");')"
+          nm -D "$EXT_DIR/libxls.so" | grep -E 'xls_open_file|xls_getWorkSheet|xls_parseWorkSheet|xls_row|xls_close_WS|xls_close_WB|xls_getError|xls_getVersion'
